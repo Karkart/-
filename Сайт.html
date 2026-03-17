@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Қозғалыс түрлері және графиктері</title>
+  <style>
+    body{
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background:#f4f7fb;
+      color:#222;
+    }
+    .container{
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    h1{
+      text-align:center;
+      color:#1e3a8a;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      gap:20px;
+    }
+    .panel, .graphs{
+      background:white;
+      border-radius:16px;
+      padding:18px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.08);
+    }
+    label{
+      display:block;
+      margin-top:12px;
+      margin-bottom:6px;
+      font-weight:bold;
+    }
+    select, input, button{
+      width:100%;
+      padding:10px;
+      border-radius:10px;
+      border:1px solid #cbd5e1;
+      font-size:14px;
+      box-sizing:border-box;
+    }
+    button{
+      margin-top:16px;
+      background:#2563eb;
+      color:white;
+      border:none;
+      font-weight:bold;
+      cursor:pointer;
+    }
+    button:hover{
+      background:#1d4ed8;
+    }
+    .info{
+      margin-top:18px;
+      padding:12px;
+      background:#eff6ff;
+      border-radius:12px;
+      border-left:5px solid #2563eb;
+      font-size:14px;
+      line-height:1.5;
+    }
+    .formula{
+      margin-top:12px;
+      padding:12px;
+      background:#f8fafc;
+      border:1px dashed #94a3b8;
+      border-radius:12px;
+      font-size:14px;
+    }
+    .graphs-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    .graph-box{
+      background:#fff;
+      border:1px solid #e2e8f0;
+      border-radius:14px;
+      padding:10px;
+    }
+    .graph-box h3{
+      margin:0 0 8px 0;
+      font-size:16px;
+      color:#0f172a;
+    }
+    canvas{
+      width:100%;
+      height:260px;
+      border:1px solid #cbd5e1;
+      border-radius:10px;
+      background:white;
+    }
+    .full{
+      grid-column:1 / -1;
+    }
+    .row2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    .row3{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:10px;
+    }
+    @media(max-width: 900px){
+      .layout{
+        grid-template-columns:1fr;
+      }
+      .graphs-grid{
+        grid-template-columns:1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Физикадағы негізгі қозғалыс түрлері және графиктері</h1>
+
+    <div class="layout">
+      <div class="panel">
+        <label for="motionType">Қозғалыс түрін таңда</label>
+        <select id="motionType" onchange="renderInputs()">
+          <option value="uniform">1. Бірқалыпты түзу сызықты қозғалыс</option>
+          <option value="accelerated">2. Бірқалыпты үдемелі қозғалыс</option>
+          <option value="decelerated">3. Бірқалыпты баяулайтын қозғалыс</option>
+          <option value="freefall">4. Еркін түсу</option>
+          <option value="throwUp">5. Жоғары лақтырылған дене</option>
+          <option value="horizontalThrow">6. Көлденең лақтырылған дене</option>
+          <option value="angledThrow">7. Бұрышпен лақтырылған дене</option>
+          <option value="harmonic">8. Гармоникалық тербеліс</option>
+        </select>
+
+        <div id="dynamicInputs"></div>
+
+        <button onclick="calculateAndDraw()">Графиктерді салу</button>
+
+        <div class="info" id="description">
+          Мұнда қозғалыс туралы түсіндірме шығады.
+        </div>
+
+        <div class="formula" id="formulaBox">
+          Мұнда формула шығады.
+        </div>
+      </div>
+
+      <div class="graphs">
+        <div class="graphs-grid">
+          <div class="graph-box">
+            <h3>x(t) / y(t) графигі</h3>
+            <canvas id="posCanvas" width="500" height="260"></canvas>
+          </div>
+          <div class="graph-box">
+            <h3>v(t) графигі</h3>
+            <canvas id="velCanvas" width="500" height="260"></canvas>
+          </div>
+          <div class="graph-box">
+            <h3>a(t) графигі</h3>
+            <canvas id="accCanvas" width="500" height="260"></canvas>
+          </div>
+          <div class="graph-box">
+            <h3>Траектория / қосымша график</h3>
+            <canvas id="trajCanvas" width="500" height="260"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function renderInputs(){
+      const type = document.getElementById("motionType").value;
+      const box = document.getElementById("dynamicInputs");
+
+      if(type === "uniform"){
+        box.innerHTML = `
+          <label>x₀ (м)</label><input id="x0" type="number" value="0">
+          <label>v (м/с)</label><input id="v" type="number" value="5">
+          <label>t max (с)</label><input id="tmax" type="number" value="10">
+        `;
+      }
+      else if(type === "accelerated"){
+        box.innerHTML = `
+          <label>x₀ (м)</label><input id="x0" type="number" value="0">
+          <label>v₀ (м/с)</label><input id="v0" type="number" value="0">
+          <label>a (м/с²)</label><input id="a" type="number" value="2">
+          <label>t max (с)</label><input id="tmax" type="number" value="10">
+        `;
+      }
+      else if(type === "decelerated"){
+        box.innerHTML = `
+          <label>x₀ (м)</label><input id="x0" type="number" value="0">
+          <label>v₀ (м/с)</label><input id="v0" type="number" value="20">
+          <label>a (м/с², теріс)</label><input id="a" type="number" value="-2">
+          <label>t max (с)</label><input id="tmax" type="number" value="10">
+        `;
+      }
+      else if(type === "freefall"){
+        box.innerHTML = `
+          <label>h₀ (м)</label><input id="h0" type="number" value="100">
+          <label>g (м/с²)</label><input id="g" type="number" value="9.8">
+          <label>t max (с)</label><input id="tmax" type="number" value="5">
+        `;
+      }
+      else if(type === "throwUp"){
+        box.innerHTML = `
+          <label>y₀ (м)</label><input id="y0" type="number" value="0">
+          <label>v₀ (м/с)</label><input id="v0" type="number" value="20">
+          <label>g (м/с²)</label><input id="g" type="number" value="9.8">
+          <label>t max (с)</label><input id="tmax" type="number" value="5">
+        `;
+      }
+      else if(type === "horizontalThrow"){
+        box.innerHTML = `
+          <label>h (м)</label><input id="h" type="number" value="50">
+          <label>v₀x (м/с)</label><input id="vx" type="number" value="10">
+          <label>g (м/с²)</label><input id="g" type="number" value="9.8">
+          <label>t max (с)</label><input id="tmax" type="number" value="5">
+        `;
+      }
+      else if(type === "angledThrow"){
+        box.innerHTML = `
+          <label>v₀ (м/с)</label><input id="v0" type="number" value="25">
+          <label>Бұрыш θ (градус)</label><input id="angle" type="number" value="45">
+          <label>g (м/с²)</label><input id="g" type="number" value="9.8">
+          <label>t max (с)</label><input id="tmax" type="number" value="5">
+        `;
+      }
+      else if(type === "harmonic"){
+        box.innerHTML = `
+          <label>A амплитуда</label><input id="A" type="number" value="5">
+          <label>ω бұрыштық жиілік</label><input id="omega" type="number" value="2">
+          <label>φ фаза (рад)</label><input id="phi" type="number" value="0">
+          <label>t max (с)</label><input id="tmax" type="number" value="10">
+        `;
+      }
+    }
+
+    function makeTimeArray(tmax, n=200){
+      const arr = [];
+      for(let i=0;i<n;i++){
+        arr.push(i*tmax/(n-1));
+      }
+      return arr;
+    }
+
+    function drawGraph(canvasId, xData, yData, color, xLabel, yLabel){
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0,0,w,h);
+
+      const pad = 40;
+      const minX = Math.min(...xData);
+      const maxX = Math.max(...xData);
+      let minY = Math.min(...yData);
+      let maxY = Math.max(...yData);
+
+      if(minY === maxY){
+        minY -= 1;
+        maxY += 1;
+      }
+
+      function sx(x){ return pad + (x - minX) * (w - 2*pad) / (maxX - minX || 1); }
+      function sy(y){ return h - pad - (y - minY) * (h - 2*pad) / (maxY - minY || 1); }
+
+      ctx.strokeStyle = "#ddd";
+      ctx.lineWidth = 1;
+      for(let i=0;i<5;i++){
+        let gx = pad + i*(w-2*pad)/4;
+        let gy = pad + i*(h-2*pad)/4;
+        ctx.beginPath(); ctx.moveTo(gx,pad); ctx.lineTo(gx,h-pad); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad,gy); ctx.lineTo(w-pad,gy); ctx.stroke();
+      }
+
+      ctx.strokeStyle = "red";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, h-pad);
+      ctx.lineTo(w-pad, h-pad);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pad, pad);
+      ctx.lineTo(pad, h-pad);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for(let i=0;i<xData.length;i++){
+        const px = sx(xData[i]);
+        const py = sy(yData[i]);
+        if(i===0) ctx.moveTo(px,py);
+        else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#000";
+      ctx.font = "14px Arial";
+      ctx.fillText(xLabel, w-20, h-10);
+      ctx.fillText(yLabel, 10, 20);
+    }
+
+    function calculateAndDraw(){
+      const type = document.getElementById("motionType").value;
+      const desc = document.getElementById("description");
+      const formula = document.getElementById("formulaBox");
+
+      let t = [], pos = [], vel = [], acc = [], tx = [], ty = [];
+
+      if(type === "uniform"){
+        let x0 = parseFloat(document.getElementById("x0").value);
+        let v = parseFloat(document.getElementById("v").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => x0 + v*tt);
+        vel = t.map(() => v);
+        acc = t.map(() => 0);
+        tx = t;
+        ty = pos;
+
+        desc.innerHTML = "<b>Анықтау:</b> Бірқалыпты қозғалыс. x(t) — түзу, v(t) — тұрақты, a(t)=0.";
+        formula.innerHTML = "<b>Формула:</b><br>x = x₀ + vt<br>v = const<br>a = 0";
+      }
+
+      if(type === "accelerated"){
+        let x0 = parseFloat(document.getElementById("x0").value);
+        let v0 = parseFloat(document.getElementById("v0").value);
+        let a = parseFloat(document.getElementById("a").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => x0 + v0*tt + 0.5*a*tt*tt);
+        vel = t.map(tt => v0 + a*tt);
+        acc = t.map(() => a);
+        tx = t;
+        ty = pos;
+
+        desc.innerHTML = "<b>Анықтау:</b> Бірқалыпты үдемелі қозғалыс. x(t) — жоғары ашылған парабола, v(t) — өсетін түзу.";
+        formula.innerHTML = "<b>Формула:</b><br>x = x₀ + v₀t + at²/2<br>v = v₀ + at<br>a = const";
+      }
+
+      if(type === "decelerated"){
+        let x0 = parseFloat(document.getElementById("x0").value);
+        let v0 = parseFloat(document.getElementById("v0").value);
+        let a = parseFloat(document.getElementById("a").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => x0 + v0*tt + 0.5*a*tt*tt);
+        vel = t.map(tt => v0 + a*tt);
+        acc = t.map(() => a);
+        tx = t;
+        ty = pos;
+
+        desc.innerHTML = "<b>Анықтау:</b> Бірқалыпты баяулайтын қозғалыс. x(t) — төмен иілген парабола, v(t) — кемитін түзу.";
+        formula.innerHTML = "<b>Формула:</b><br>x = x₀ + v₀t + at²/2<br>v = v₀ + at<br>a = const < 0";
+      }
+
+      if(type === "freefall"){
+        let h0 = parseFloat(document.getElementById("h0").value);
+        let g = parseFloat(document.getElementById("g").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => h0 - 0.5*g*tt*tt);
+        vel = t.map(tt => -g*tt);
+        acc = t.map(() => -g);
+        tx = t;
+        ty = pos;
+
+        desc.innerHTML = "<b>Анықтау:</b> Еркін түсу. Биіктік кемиді, жылдамдық теріс бағытта өседі, үдеу тұрақты.";
+        formula.innerHTML = "<b>Формула:</b><br>h = h₀ - gt²/2<br>v = -gt<br>a = -g";
+      }
+
+      if(type === "throwUp"){
+        let y0 = parseFloat(document.getElementById("y0").value);
+        let v0 = parseFloat(document.getElementById("v0").value);
+        let g = parseFloat(document.getElementById("g").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => y0 + v0*tt - 0.5*g*tt*tt);
+        vel = t.map(tt => v0 - g*tt);
+        acc = t.map(() => -g);
+        tx = t;
+        ty = pos;
+
+        desc.innerHTML = "<b>Анықтау:</b> Жоғары лақтырылған дене. y(t) — парабола, v(t) уақыт өте азаяды және теріс болуы мүмкін.";
+        formula.innerHTML = "<b>Формула:</b><br>y = y₀ + v₀t - gt²/2<br>v = v₀ - gt<br>a = -g";
+      }
+
+      if(type === "horizontalThrow"){
+        let h = parseFloat(document.getElementById("h").value);
+        let vx = parseFloat(document.getElementById("vx").value);
+        let g = parseFloat(document.getElementById("g").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => h - 0.5*g*tt*tt);
+        vel = t.map(tt => -g*tt);
+        acc = t.map(() => -g);
+        tx = t.map(tt => vx*tt);
+        ty = t.map(tt => h - 0.5*g*tt*tt);
+
+        desc.innerHTML = "<b>Анықтау:</b> Көлденең лақтырылған дене. x бойынша бірқалыпты, y бойынша еркін түсу. Траекториясы — парабола.";
+        formula.innerHTML = "<b>Формула:</b><br>x = v₀x t<br>y = h - gt²/2<br>vᵧ = -gt";
+      }
+
+      if(type === "angledThrow"){
+        let v0 = parseFloat(document.getElementById("v0").value);
+        let angle = parseFloat(document.getElementById("angle").value) * Math.PI / 180;
+        let g = parseFloat(document.getElementById("g").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        let vx = v0 * Math.cos(angle);
+        let vy0 = v0 * Math.sin(angle);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => vy0*tt - 0.5*g*tt*tt);
+        vel = t.map(tt => vy0 - g*tt);
+        acc = t.map(() => -g);
+        tx = t.map(tt => vx*tt);
+        ty = t.map(tt => vy0*tt - 0.5*g*tt*tt);
+
+        desc.innerHTML = "<b>Анықтау:</b> Бұрышпен лақтырылған дене. x бойынша бірқалыпты, y бойынша үдеумен қозғалады. Толық траектория — парабола.";
+        formula.innerHTML = "<b>Формула:</b><br>x = v₀cos(θ)t<br>y = v₀sin(θ)t - gt²/2<br>vᵧ = v₀sin(θ) - gt";
+      }
+
+      if(type === "harmonic"){
+        let A = parseFloat(document.getElementById("A").value);
+        let omega = parseFloat(document.getElementById("omega").value);
+        let phi = parseFloat(document.getElementById("phi").value);
+        let tmax = parseFloat(document.getElementById("tmax").value);
+
+        t = makeTimeArray(tmax);
+        pos = t.map(tt => A*Math.sin(omega*tt + phi));
+        vel = t.map(tt => A*omega*Math.cos(omega*tt + phi));
+        acc = t.map(tt => -A*omega*omega*Math.sin(omega*tt + phi));
+        tx = t;
+        ty = pos;
+
+        desc.innerHTML = "<b>Анықтау:</b> Гармоникалық тербеліс. x(t), v(t), a(t) — синусоидалы графиктер.";
+        formula.innerHTML = "<b>Формула:</b><br>x = A sin(ωt + φ)<br>v = Aω cos(ωt + φ)<br>a = -Aω² sin(ωt + φ)";
+      }
+
+      drawGraph("posCanvas", t, pos, "blue", "t", "x/y");
+      drawGraph("velCanvas", t, vel, "green", "t", "v");
+      drawGraph("accCanvas", t, acc, "purple", "t", "a");
+
+      if(type === "horizontalThrow" || type === "angledThrow"){
+        drawGraph("trajCanvas", tx, ty, "orange", "x", "y");
+      } else {
+        drawGraph("trajCanvas", tx, ty, "orange", "t", "graph");
+      }
+    }
+
+    renderInputs();
+    calculateAndDraw();
+  </script>
+</body>
+</html>
